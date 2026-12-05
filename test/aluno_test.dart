@@ -78,5 +78,20 @@ void main() {
       expect(reconstruido.ano, DateTime.now().year);
       expect(reconstruido.media, 7.0);
     });
+
+    // Teste 7: rejeitar alteração de nota inválida pelo setter.
+    test('Deve rejeitar alteração de nota inválida pelo setter', () {
+      final aluno = Aluno(
+        nome: 'Maria',
+        id: 1234,
+        anoLetivo: DateTime.now().year,
+        nota1: 8.0,
+        nota2: 6.0,
+      );
+
+      expect(() => aluno.nota1 = 11.0, throwsA(isA<ArgumentError>()));
+
+      expect(() => aluno.nota2 = -1.0, throwsA(isA<ArgumentError>()));
+    });
   });
 }
