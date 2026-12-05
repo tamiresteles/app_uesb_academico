@@ -73,6 +73,17 @@ void main() {
       final mapa = original.toMap();
       final reconstruido = Aluno.fromMap(mapa);
 
+      print('--- DEMONSTRAÇÃO DO MARCO 2.1 ---');
+print('Nome: ${original.nome}');
+print('Matrícula: ${original.id}');
+print('Ano letivo: ${original.ano}');
+print('Nota 1: ${original.nota1}');
+print('Nota 2: ${original.nota2}');
+print('Média: ${original.media}');
+print('Objeto convertido para Map: $mapa');
+print('Aluno reconstruído: ${reconstruido.nome}');
+print('Média do aluno reconstruído: ${reconstruido.media}');
+
       expect(reconstruido.nome, 'Maria');
       expect(reconstruido.id, 1234);
       expect(reconstruido.ano, DateTime.now().year);
