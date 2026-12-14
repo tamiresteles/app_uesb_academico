@@ -1,6 +1,11 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+
 import 'firebase_options.dart';
+import 'models/aluno.dart';
+import 'services/database_service.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -14,115 +19,198 @@ Future<void> main() async {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      debugShowCheckedModeBanner: false,
+      title: 'Marco 2.2',
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.blue,
+        ),
+        useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const DemonstracaoPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class DemonstracaoPage extends StatefulWidget {
+  const DemonstracaoPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<DemonstracaoPage> createState() => _DemonstracaoPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _DemonstracaoPageState extends State<DemonstracaoPage> {
+  final DatabaseService _database = DatabaseService();
 
-  void _incrementCounter() {
+  String mensagem = 'Escolha uma operação para começar.';
+  List<Aluno> alunos = [];
+  bool carregando = false;
+
+  // Dados utilizados na demonstração.
+  Aluno criarMaria() {
+    return Aluno(
+      nome: 'Maria',
+      id: 1234,
+      anoLetivo: DateTime.now().year,
+      nota1: 8.0,
+      nota2: 6.0,
+    );
+  }
+
+  // Cadastra Maria no Firestore.
+  Future<void> cadastrarAluno() async {
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      carregando = true;
+      mensagem = 'Cadastrando aluno...';
     });
+
+    try {
+      await _database.salvarAluno(criarMaria());
+
+      setState(() {
+        mensagem = 'Aluno Maria cadastrado com sucesso!';
+      });
+    } catch (e) {
+      setState(() {
+        mensagem = 'Não foi possível cadastrar: $e';
+      });
+    } finally {
+      setState(() {
+        carregando = false;
+      });
+    }
+  }
+
+  // Consulta os alunos cadastrados.
+  Future<void> listarAlunos() async {
+    setState(() {
+      carregando = true;
+      mensagem = 'Consultando alunos...';
+    });
+
+    try {
+      final resultado = await _database.listarAlunos();
+
+      setState(() {
+        alunos = resultado;
+        mensagem = 'Consulta realizada com sucesso!';
+      });
+    } catch (e) {
+      setState(() {
+        mensagem = 'Erro na consulta: $e';
+      });
+    } finally {
+      setState(() {
+        carregando = false;
+      });
+    }
+  }
+
+  // Tenta cadastrar novamente a mesma matrícula.
+  Future<void> testarDuplicidade() async {
+    setState(() {
+      carregando = true;
+      mensagem = 'Testando matrícula duplicada...';
+    });
+
+    try {
+      await _database.salvarAluno(criarMaria());
+
+      setState(() {
+        mensagem = 'Atenção: o cadastro foi realizado.';
+      });
+    } on StateError catch (e) {
+      setState(() {
+        mensagem = 'Duplicidade impedida corretamente: ${e.message}';
+      });
+    } catch (e) {
+      setState(() {
+        mensagem = 'Erro durante o teste: $e';
+      });
+    } finally {
+      setState(() {
+        carregando = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
+        title: const Text('Demonstração - Marco 2.2'),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      body: Padding(
+        padding: const EdgeInsets.all(20),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            const Text(
+              'Camada de Acesso a Dados',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed: carregando ? null : cadastrarAluno,
+              child: const Text('Cadastrar Maria'),
+            ),
+
+            ElevatedButton(
+              onPressed: carregando ? null : listarAlunos,
+              child: const Text('Listar alunos'),
+            ),
+
+            ElevatedButton(
+              onPressed: carregando ? null : testarDuplicidade,
+              child: const Text('Testar matrícula duplicada'),
+            ),
+
+            const SizedBox(height: 20),
+
+            if (carregando)
+              const Center(child: CircularProgressIndicator()),
+
+            const Text(
+              'Resultado:',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+
+            const SizedBox(height: 8),
+            Text(mensagem),
+
+            const Divider(height: 30),
+
+            const Text(
+              'Alunos cadastrados:',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+
+            Expanded(
+              child: ListView.builder(
+                itemCount: alunos.length,
+                itemBuilder: (context, index) {
+                  final aluno = alunos[index];
+
+                  return ListTile(
+                    leading: const Icon(Icons.person),
+                    title: Text(aluno.nome),
+                    subtitle: Text(
+                      'Matrícula: ${aluno.id} | Média: ${aluno.media}',
+                    ),
+                  );
+                },
+              ),
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }
